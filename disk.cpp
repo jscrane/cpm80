@@ -24,12 +24,19 @@ static const struct { uint32_t size; uint8_t tracks, seclen; uint16_t sectrk; } 
 	// more here...
 };
 
-static size_t num_geometries = sizeof(known_geometries) / sizeof(known_geometries[0]);
+static const size_t num_geometries = sizeof(known_geometries) / sizeof(known_geometries[0]);
+
+void Disk::reset() {
+	next_drive = 0;
+	drive_ptr = 0;
+}
 
 int Disk::_add_drive(int drive_letter, uint32_t size) {
 
-	if (next_drive >= DRIVES || drive_letter >= DRIVE_LETTERS || size == 0)
+	if (next_drive >= DRIVES || drive_letter >= DRIVE_LETTERS || size == 0) {
+		ERR("no more drives: %d / %d", next_drive, DRIVES);
 		return -1;
+	}
 
 	disk_params_t *d = &disk_params[next_drive];
 	size_t g;

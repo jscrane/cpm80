@@ -6,15 +6,8 @@
 #include "config.h"
 #include PROCESSOR_H
 #include "io.h"
-#include "disk.h"
 #include "flash_disk.h"
 #include "banked_memory.h"
-
-#if defined(USE_HOST_KBD)
-hw_serial_kbd kbd(Serial);
-#else
-ps2_serial_kbd kbd;
-#endif
 
 #if defined(USE_HOST_DISPLAY)
 hw_serial_dsp screen(Serial);
@@ -25,9 +18,9 @@ screen screen;
 
 FlashDisk disk;
 BankedMemory memory;
-IO io(memory, kbd, screen, disk);
 processor_t cpu(memory);
 Arduino machine(cpu);
+IO io(memory, machine.console_keyboard(), screen, disk);
 
 #if defined(RAM_PAGES)
 ram<> pages[RAM_PAGES];
@@ -44,23 +37,23 @@ static void reset(bool disk) {
 
 static bool debug_cpu;
 
-static void function_key(uint8_t fn) {
+static void function_key(uint16_t fn) {
 	switch (fn) {
-	case 1:
+	case F1:
 		machine.reset();
 		break;
-	case 6:
+	case F6:
 		if (!disk.checkpoint())
 			ERR("Disk checkpoint failed");
 		break;
-	case 7:
+	case F7:
 		if (!disk.restore())
 			ERR("Disk restore failed");
 		break;
-	case 10:
+	case F10:
 		debug_cpu = !debug_cpu;
 		break;
-	case 11:
+	case F11:
 		screen.statusf("%dHz", machine.current_speed());
 		break;
 	}
@@ -74,7 +67,7 @@ void setup(void) {
 	machine.begin();
 
 	io.register_timer_interrupt_handler([]() { cpu.irq(0xff); });
-	kbd.register_fnkey_handler(function_key);
+	io.register_fnkey_handler(function_key);
 
 	DBG_INI("RAM:	%dkB at 0x%04x", RAM_PAGES, RAM_BASE);
 	for (unsigned i = 0; i < RAM_PAGES; i++)

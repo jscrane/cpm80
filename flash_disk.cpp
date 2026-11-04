@@ -56,6 +56,8 @@ static uint32_t size(const char *filename) {
 
 void FlashDisk::reset() {
 
+	Disk::reset();
+
 	if (drive)
 		drive.close();
 
@@ -83,7 +85,12 @@ void FlashDisk::reset() {
 			}
 			image[j] = ch;
 		}
-		int drive_id = _add_drive(drive_letter, size(image));
+		uint32_t len = size(image);
+		if (len == 0) {
+			ERR("can't add drive %s", image);
+			break;
+		}
+		int drive_id = _add_drive(drive_letter, len);
 		if (0 > drive_id) {
 			ERR("failed to add drive %s", image);
 			break;

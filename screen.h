@@ -1,11 +1,14 @@
 #pragma once
 
+#include <serial_dsp.h>
+#include <display.h>
+
 class screen: public serial_dsp {
 public:
-	void write(uint8_t);
-	void reset();
+	void write(uint8_t) override;
+	void reset() override;
+	void status(const char *s) override { display.status(s); }
 
-	void status(const char *s) { display.status(s); }
 private:
 	Display display;
 

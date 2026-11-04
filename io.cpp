@@ -4,7 +4,6 @@
 #include <machine.h>
 #include <memory.h>
 #include <debugging.h>
-#include <serial_kbd.h>
 #include <serial_dsp.h>
 
 #include "banked_memory.h"
@@ -12,7 +11,7 @@
 #include "disk.h"
 
 void IO::reset() {
-	_kbd.reset();
+	fnkey_kbd::reset();
 	_dsp.reset();
 	_disk.reset();
 
@@ -26,12 +25,12 @@ void IO::reset() {
 }
 
 uint8_t IO::kbd_poll() {
-	uint8_t c;
+	int c;
 	do {
 		_machine->yield();
-		c = _kbd.read();
-	} while (c == 0xff);
-	return c;
+		c = read();
+	} while (c < 0);
+	return (uint8_t)c;
 }
 
 uint8_t IO::clk_data() {
@@ -69,7 +68,7 @@ uint8_t IO::in(uint16_t port) {
 
 	switch (port) {
 	case CON_ST:
-		return _kbd.available()? 0xff: 0x00;
+		return available()? 0xff: 0x00;
 	case CON_IN:
 		return kbd_poll();
 	case FDC_STATUS:

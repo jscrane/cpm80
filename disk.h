@@ -29,8 +29,7 @@ class Memory;
 class Disk {
 public:
 	virtual ~Disk() {}
-
-	virtual void reset() =0;
+	virtual void reset();
 
 	uint8_t select(uint8_t);
 	uint8_t read(Memory &);

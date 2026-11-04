@@ -32,22 +32,23 @@
 #define MONITOR		29
 
 class BankedMemory;
-class serial_kbd;
 class serial_dsp;
 class Disk;
 
-class IO {
+#include <fnkey_kbd.h>
+
+class IO: private fnkey_kbd {
 public:
-	IO(BankedMemory &mem, serial_kbd &kbd, serial_dsp &dsp, Disk &disk): _kbd(kbd), _dsp(dsp), _disk(disk), _mem(mem) {}
+	IO(BankedMemory &mem, keyboard &kbd, serial_dsp &dsp, Disk &disk): fnkey_kbd(kbd), _dsp(dsp), _disk(disk), _mem(mem) {}
 
 	uint8_t in(uint16_t p);
 	void out(uint16_t p, uint8_t b);
 
 	void reset();
 	void register_timer_interrupt_handler(std::function<void(void)> fn) { tick_handler = fn; }
+	using fnkey_kbd::register_fnkey_handler;
 
 private:
-	serial_kbd &_kbd;
 	uint8_t kbd_poll();
 
 	serial_dsp &_dsp;
