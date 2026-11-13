@@ -2,6 +2,7 @@
 #include <SPI.h>
 
 #include <r65emu.h>
+#include <debugging.h>
 
 #include "config.h"
 #include PROCESSOR_H
@@ -9,7 +10,12 @@
 #include "flash_disk.h"
 #include "banked_memory.h"
 
+#if defined(USE_SPIRAM)
+#include <spiram.h>
+#endif
+
 #if defined(USE_HOST_DISPLAY)
+#include <hw_serial_dsp.h>
 hw_serial_dsp screen(Serial);
 #else
 #include "screen.h"
