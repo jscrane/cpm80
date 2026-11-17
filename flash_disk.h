@@ -5,8 +5,6 @@
 class FlashDisk: public Disk {
 public:
 	void reset() override;
-	bool checkpoint() override;
-	bool restore() override;
 
 protected:
 	bool _open(uint8_t drive_id) override;

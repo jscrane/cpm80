@@ -2,7 +2,7 @@
 
 class BankedMemory: public Memory {
 public:
-	BankedMemory(): _bank(0), _nbanks(1) {}
+	BankedMemory() {}
 	virtual ~BankedMemory();
 
 	Device *get(address at) const override;
@@ -42,7 +42,7 @@ public:
 	void restore(Checkpoint &) override;
 
 private:
-	uint8_t _bank, _nbanks;
+	uint8_t _bank = 0, _nbanks = 0;
 
 	uint16_t _bank_size = 48*1024;
 };

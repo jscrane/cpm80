@@ -44,11 +44,6 @@ public:
 	uint16_t sector() const { return _setsec; }
 	uint16_t dma() const { return _setdma; }
 
-	// machine-snapshot-to-storage; not every platform supports this,
-	// so subclasses that don't need it can just leave it unimplemented
-	virtual bool checkpoint() { return false; }
-	virtual bool restore() { return false; }
-
 protected:
 	int _add_drive(int drive_letter, uint32_t size);
 

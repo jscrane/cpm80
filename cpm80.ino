@@ -3,6 +3,7 @@
 
 #include <r65emu.h>
 #include <debugging.h>
+#include <flash_storage.h>
 
 #include "config.h"
 #include PROCESSOR_H
@@ -32,16 +33,21 @@ IO io(memory, machine.console_keyboard(), screen, disk);
 ram<> pages[RAM_PAGES];
 #endif
 
+static void error(const char *e) {
+	ERR(e);
+	screen.status(e);
+}
+
 static void reset(bool disk) {
 
 	io.reset();
-	if (!disk) {
-		ERR("Disk initialisation failed");
-		screen.status("Disk initialisation failed!");
-	}
+	if (!disk)
+		error("Disk initialisation failed");
 }
 
 static bool debug_cpu;
+
+static constexpr const char *chkpt = PROGRAMS "machine.chk";
 
 static void function_key(uint16_t fn) {
 	switch (fn) {
@@ -49,12 +55,12 @@ static void function_key(uint16_t fn) {
 		machine.reset();
 		break;
 	case F6:
-		if (!disk.checkpoint())
-			ERR("Disk checkpoint failed");
+		if (!flash_checkpoint(chkpt))
+			error("Disk checkpoint failed");
 		break;
 	case F7:
-		if (!disk.restore())
-			ERR("Disk restore failed");
+		if (!flash_restore(chkpt))
+			error("Disk restore failed");
 		break;
 	case F10:
 		debug_cpu = !debug_cpu;

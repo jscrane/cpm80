@@ -1,42 +1,15 @@
 #include <stdint.h>
 
-#include <hardware.h>
-
-#if defined(USE_SD)
-#include <SD.h>
-#define DISK SD
-
-#elif defined(USE_SPIFFS)
-#include <FS.h>
-#include <SPIFFS.h>
-#define DISK SPIFFS
-
-#elif defined(USE_LITTLEFS)
-#include <FS.h>
-#include <LittleFS.h>
-#define DISK LittleFS
-
-#else
-#error "This application requires storage. (Did you configure hw/user.h?)"
-#endif
-
-#include <memory.h>
-#include <display.h>
-#include <serial_dsp.h>
+#include <flash_storage.h>
 #include <machine.h>
 #include <debugging.h>
 #include <arduinomachine.h>
 
 #include "config.h"
-#include "banked_memory.h"
 #include "io.h"
 #include "flash_disk.h"
 
 #define IMAGE_LEN	20
-
-#define MODE_READ	"r"
-#define MODE_READWRITE	"r+"
-#define MODE_WRITE	"w"
 
 static File drive;
 static char images[DRIVES][IMAGE_LEN];
@@ -44,7 +17,7 @@ static char images[DRIVES][IMAGE_LEN];
 static uint32_t size(const char *filename) {
 	char buf[64];
 	snprintf(buf, sizeof(buf), PROGRAMS "%s", filename);
-	File file = DISK.open(buf, MODE_READ);
+	File file = DISK.open(buf, FILE_READ);
 	if (file) {
 		uint32_t s = file.size();
 		file.close();
@@ -61,7 +34,7 @@ void FlashDisk::reset() {
 	if (drive)
 		drive.close();
 
-	File map = DISK.open(PROGRAMS "drivemap.txt", MODE_READ);
+	File map = DISK.open(PROGRAMS "drivemap.txt", FILE_READ);
 	if (!map) {
 		ERR(PROGRAMS "drivemap.txt: open failed");
 		return;
@@ -108,7 +81,7 @@ bool FlashDisk::_open(uint8_t drive_id) {
 
 	char buf[64];
 	snprintf(buf, sizeof(buf), PROGRAMS "%s", images[drive_id]);
-	drive = DISK.open(buf, MODE_READWRITE);
+	drive = DISK.open(buf, FILE_READWRITE);
 	if (!drive) {
 		ERR("%s: open failed", buf);
 		return false;
@@ -126,28 +99,4 @@ int FlashDisk::_read(uint8_t *buf, size_t len) {
 
 int FlashDisk::_write(const uint8_t *buf, size_t len) {
 	return drive.write(buf, len);
-}
-
-bool FlashDisk::checkpoint() {
-
-	File img = DISK.open(PROGRAMS "machine.img", MODE_WRITE);
-	if (!img)
-		return false;
-
-	StreamCheckpoint c(img);
-	_machine->checkpoint(c);
-	img.close();
-	return true;
-}
-
-bool FlashDisk::restore() {
-
-	File img = DISK.open(PROGRAMS "machine.img", MODE_READ);
-	if (!img)
-		return false;
-
-	StreamCheckpoint c(img);
-	_machine->restore(c);
-	img.close();
-	return true;
 }
