@@ -10,7 +10,6 @@ FS_DIR := disks/$p
 SD_DIR := \"/$p/\"
 
 ifeq ($t, rp2040)
-LIBRARIES += LittleFS
 
 ifeq ($b, dvi)
 BOARD := adafruit_feather_dvi
@@ -24,6 +23,7 @@ flash := 2097152_1048576
 dbglvl := All
 dbgport := Serial
 CPPFLAGS += -DUSE_HOST_KBD -DUSE_HOST_DISPLAY
+LIBRARIES += LittleFS
 endif
 endif
 
