@@ -23,7 +23,7 @@ hw_serial_dsp screen(Serial);
 screen screen;
 #endif
 
-FlashDisk disk;
+FlashDisk disk(PROGRAMS);
 BankedMemory memory;
 processor_t cpu(memory);
 Arduino machine(cpu);
