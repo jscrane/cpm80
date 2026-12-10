@@ -3,7 +3,7 @@
 class BankedMemory: public Memory {
 public:
 	BankedMemory() {}
-	virtual ~BankedMemory();
+	virtual ~BankedMemory() { free_banks(); }
 
 	Device *get(address at) const override;
 
@@ -45,4 +45,6 @@ private:
 	uint8_t _bank = 0, _nbanks = 0;
 
 	uint16_t _bank_size = 48*1024;
+
+	void free_banks();
 };
