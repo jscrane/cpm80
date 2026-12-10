@@ -10,6 +10,10 @@
 #include "io.h"
 #include "disk.h"
 
+void IO::begin() {
+	_dsp.reset();
+}
+
 void IO::reset() {
 	fnkey_kbd::reset();
 	_dsp.reset();
@@ -24,7 +28,11 @@ void IO::reset() {
 	_disk.read(_mem);
 }
 
-uint8_t IO::kbd_poll() {
+void IO::putchar(uint8_t c) {
+	_dsp.write(c);
+}
+
+uint8_t IO::getchar() {
 	int c;
 	do {
 		_machine->yield();
@@ -70,7 +78,7 @@ uint8_t IO::in(uint16_t port) {
 	case CON_ST:
 		return available()? 0xff: 0x00;
 	case CON_IN:
-		return kbd_poll();
+		return getchar();
 	case FDC_STATUS:
 		return _disk.status();
 	case FDC_IODONE:

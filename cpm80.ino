@@ -23,7 +23,7 @@ hw_serial_dsp screen(Serial);
 screen screen;
 #endif
 
-FlashDisk disk;
+FlashDisk disk(PROGRAMS);
 BankedMemory memory;
 processor_t cpu(memory);
 Arduino machine(cpu);
@@ -40,9 +40,52 @@ static void error(const char *e) {
 
 static void reset(bool disk) {
 
-	io.reset();
-	if (!disk)
+	if (!disk) {
 		error("Disk initialisation failed");
+		return;
+	}
+
+#if defined(BOOT_MENU) && defined(USE_SD)
+	static char choice[64];
+	if (!choice[0])
+		strncpy(choice, PROGRAMS, sizeof(choice));
+	File boot = DISK.open(BOOT_MENU, FILE_READ);
+	if (boot) {
+		io.puts("boot:\r\n\r\n");
+		int i = 0;
+		char names[10][32];
+		while (i < 10) {
+			File p = boot.openNextFile();
+			if (!p)
+				break;
+			if (p.isDirectory()) {
+				strncpy(names[i], p.name(), sizeof(names[i]));
+				char def[64];
+				snprintf(def, sizeof(def), BOOT_MENU "/%s", names[i]);
+				io.putchar(strncmp(def, choice, sizeof(def))? ' ': '>');
+				io.putchar('0' + i); io.putchar(' ');
+				io.puts(names[i]);
+				io.putchar('\r'); io.putchar('\n');
+				i++;
+			}
+			p.close();
+		}
+		boot.close();
+
+		for (;;) {
+			uint8_t c = io.getchar();
+			if (c == '\r')
+				break;
+			if (c >= '0' && c < '0' + i) {
+				snprintf(choice, sizeof(choice), BOOT_MENU "/%s", names[c - '0']);
+				::disk.set_programs(choice);
+				break;
+			}
+		}
+	}
+#endif
+
+	io.reset();
 }
 
 static bool debug_cpu;
@@ -62,11 +105,11 @@ static void function_key(uint16_t fn) {
 		if (!flash_restore(chkpt))
 			error("Disk restore failed");
 		break;
+	case F9:
+		screen.statusf("%dHz", machine.current_speed());
+		break;
 	case F10:
 		debug_cpu = !debug_cpu;
-		break;
-	case F11:
-		screen.statusf("%dHz", machine.current_speed());
 		break;
 	}
 }
@@ -78,6 +121,7 @@ void setup(void) {
 
 	machine.begin();
 
+	io.begin();
 	io.register_timer_interrupt_handler([]() { cpu.irq(0xff); });
 	io.register_fnkey_handler(function_key);
 

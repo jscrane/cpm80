@@ -2,9 +2,9 @@
 
 #if !defined(PROGRAMS)
 #if defined(USE_SD)
-#define PROGRAMS	"/cpm80/"
+#define PROGRAMS	"/cpm80/cpm22"
 #else
-#define PROGRAMS	"/"
+#define PROGRAMS	""
 #endif
 #endif
 

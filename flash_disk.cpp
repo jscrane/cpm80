@@ -5,8 +5,6 @@
 #include <debugging.h>
 #include <arduinomachine.h>
 
-#include "config.h"
-#include "io.h"
 #include "flash_disk.h"
 
 #define IMAGE_LEN	20
@@ -14,16 +12,22 @@
 static File drive;
 static char images[DRIVES][IMAGE_LEN];
 
-static uint32_t size(const char *filename) {
-	char buf[64];
-	snprintf(buf, sizeof(buf), PROGRAMS "%s", filename);
-	File file = DISK.open(buf, FILE_READ);
+const char *FlashDisk::path_to(const char *filename) {
+	static char buf[64];
+	snprintf(buf, sizeof(buf), "%s/%s", _programs, filename);
+	return buf;
+}
+
+uint32_t FlashDisk::size(const char *filename) {
+
+	const char *path = path_to(filename);
+	File file = DISK.open(path, FILE_READ);
 	if (file) {
 		uint32_t s = file.size();
 		file.close();
 		return s;
 	}
-	ERR("file not found: %s", filename);
+	ERR("file not found: %s", path);
 	return 0;
 }
 
@@ -34,9 +38,10 @@ void FlashDisk::reset() {
 	if (drive)
 		drive.close();
 
-	File map = DISK.open(PROGRAMS "drivemap.txt", FILE_READ);
+	const char *path = path_to("drivemap.txt");
+	File map = DISK.open(path, FILE_READ);
 	if (!map) {
-		ERR(PROGRAMS "drivemap.txt: open failed");
+		ERR("%s: open failed", path);
 		return;
 	}
 
@@ -79,11 +84,10 @@ bool FlashDisk::_open(uint8_t drive_id) {
 	if (drive)
 		drive.close();
 
-	char buf[64];
-	snprintf(buf, sizeof(buf), PROGRAMS "%s", images[drive_id]);
-	drive = DISK.open(buf, FILE_READWRITE);
+	const char *path = path_to(images[drive_id]);
+	drive = DISK.open(path, FILE_READWRITE);
 	if (!drive) {
-		ERR("%s: open failed", buf);
+		ERR("%s: open failed", path);
 		return false;
 	}
 	return true;

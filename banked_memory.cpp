@@ -58,16 +58,21 @@ void BankedMemory::begin(uint8_t nbanks) {
 
 	DBG_MEM("%d banks", nbanks);
 
+	if (_nbanks)
+		free_banks();
+
 	_nbanks = nbanks;
 	banks = new BankedMemory::Bank*[nbanks+1]();
 	for (int i = 1; i <= nbanks; i++)
 		banks[i] = new Bank(_bank_size);
 }
 
-BankedMemory::~BankedMemory() {
+void BankedMemory::free_banks() {
 
 	for (int i = 1; i <= _nbanks; i++)
 		delete banks[i];
+
+	_nbanks = 0;
 	delete[] banks;
 }
 
