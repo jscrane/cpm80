@@ -44,13 +44,19 @@ public:
 	uint8_t in(uint16_t p);
 	void out(uint16_t p, uint8_t b);
 
+	void begin();
 	void reset();
 	void register_timer_interrupt_handler(std::function<void(void)> fn) { tick_handler = fn; }
 	using fnkey_kbd::register_fnkey_handler;
 
-private:
-	uint8_t kbd_poll();
+	uint8_t getchar();
+	void putchar(uint8_t c);
+	void puts(const char *s) {
+		char c;
+		while (c = *s++) putchar(c);
+	}
 
+private:
 	serial_dsp &_dsp;
 
 	std::function<void(void)> tick_handler;

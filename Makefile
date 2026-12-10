@@ -7,7 +7,8 @@ CPPFLAGS = -O3 -DUNDOCUMENTED_OPS
 #CPPFLAGS += -DDEBUGGING=0x2ff
 LIBRARIES = Adafruit_GFX Adafruit_BusIO Wire
 FS_DIR := disks/$p
-SD_DIR := \"/$p/\"
+SD_ROOT := /cpm80
+SD_DIR := \"$(SD_ROOT)/$p\"
 
 ifeq ($t, rp2040)
 
@@ -40,7 +41,6 @@ LIBRARIES += PS2KeyAdvanced PS2KeyMap TFT_eSPI SpiRAM FS LittleFS
 endif
 
 ifeq ($t, esp32)
-TERMINAL_SPEED = 115200
 LIBRARIES += FS
 
 ifeq ($b, lilygo)
@@ -51,12 +51,10 @@ LIBRARIES += PS2KeyAdvanced PS2KeyMap ESP32Lib SD
 
 else ifeq ($b, olimex)
 BOARD := esp32-sbc-fabgl
-TERMINAL_EXTRA_FLAGS := -C serialout.txt
 SERIAL_PORT := /dev/ttyUSB0
-#DebugLevel := verbose
 PSRAM := enabled
-CPPFLAGS += -DPS2_KEYMAP=\"UK\" -DUSE_SD -DPROGRAMS=$(SD_DIR) -DVGA_BIT_DEPTH=1 -DVGA_RESOLUTION=VGA_640x480 -DVGA_DEFAULT_FONT=Font8x8
-LIBRARIES += PS2KeyAdvanced PS2KeyMap ESP32Lib SD
+CPPFLAGS += -DUSE_HOST_KBD -DUSE_SD -DPROGRAMS=$(SD_DIR) -DBOOT_MENU=\"$(SD_ROOT)\" -DVGA_BIT_DEPTH=1 -DVGA_RESOLUTION=VGA_640x480 -DVGA_DEFAULT_FONT=Font8x8
+LIBRARIES += ESP32Lib SD
 
 else ifeq ($b, wrover)
 BOARD := esp32wrover
