@@ -7,6 +7,12 @@ CP/M hardware emulator on Pico, ESP8266 and ESP32, using [r65emu](jscrane/r65emu
 - [cpmtools](https://github.com/lipro-cpm4l/cpmtools) for linux
 - software: [z80.eu](http://www.z80.eu/cpmsoft.html), [cpmarchives](http://cpmarchives.classiccmp.org/), [cpm.z80.de](http://www.cpm.z80.de/)
 
+## Building it
+
+```bash
+make t=esp32 b=wrover p=cpm30
+```
+
 ## Creating disks
 
 Install `cpmtools`:
@@ -35,15 +41,68 @@ $ mv foo disks
 
 Edit `disks/drivemap.txt` to assign the new disk to a drive.
 
-Use of SD card storage is recommended where possible.
+## SD Card layout
+
+Use of SD card storage is recommended. Create one with the following layout:
+
+```
+/cpm80
+  /cpm22
+  /cpm30
+  /fuzix
+  /mpm
+  /ucsd
+```
+
+Then setting `PROGRAMS` in `config.h` or `Makefile` will run that version.
+(Note: `PSRAM` is required to run `cpm30` and `fuzix`.)
+
+If `BOOT_MENU` is set, a boot menu will run before startup, see `Makefile`.
+
+```
+boot:
+
+ 0 cpm22
+>1 cpm30
+ 2 fuzix
+ 3 mpm
+ 4 ucsd
+-
+FUZIX version 0.4
+Copyright (c) 1988-2002 by H.F.Bower, D.Braun, S.Nitschke, H.Peraza
+Copyright (c) 1997-2001 by Arcady Schekochikhin, Adriano C. R. da Cunha
+Copyright (c) 2013-2015 Will Sowerbutts <will@sowerbutts.com>
+Copyright (c) 2014-2023 Alan Cox <alan@etchedpixels.co.uk>
+Devboot
+484kB total RAM, 420kB available to processes (15 processes max)
+Enabling interrupts ... ok.
+bootdev: 
+Mounting root fs (root_dev=0, ro): OK
+Starting /init
+init version 0.9.1
+Checking root file system.
+
+ ^ ^
+ n n   Fuzix 0.4
+ >@<
+       Welcome to Fuzix
+ m m
+
+login: root
+
+Welcome to FUZIX.
+# shutdown
+Halted.
+halt: Invalid argument
+```
 
 ## Function Keys
 
 - `F1`: machine reset
 - `F6`: checkpoint machine state to disk
 - `F7`: restore machine state from disk
+- `F9`: report current CPU speed
 - `F10`: toggle CPU debugging (if compiled with debugging enabled)
-- `F11`: report current CPU speed
 
 ## Processors
 

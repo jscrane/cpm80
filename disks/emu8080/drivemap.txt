@@ -1,5 +1,0 @@
-A:cpma.cpm
-B:zork1.cpm
-C:volks4th.cpm
-D:volks4th2.cpm
-
