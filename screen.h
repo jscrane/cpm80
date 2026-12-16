@@ -14,6 +14,6 @@ private:
 
 	void clear();
 	void draw(char, unsigned, unsigned);
-	bool _esc, _ansi, _semicolon;
+	bool _esc, _ansi, _semicolon, _vt52, _first;
 	unsigned _value, _line;
 };

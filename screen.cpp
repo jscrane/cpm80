@@ -31,7 +31,7 @@ void screen::clear() {
 }
 
 void screen::reset() {
-	_esc = _ansi = _semicolon = false;
+	_esc = _ansi = _vt52 = _semicolon = _first = false;
 	_line = _value = 0;
 
 	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
@@ -54,6 +54,7 @@ void screen::draw(char ch, unsigned i, unsigned j) {
 
 void screen::write(uint8_t b) {
 
+	DBG_DSP("%02x ", b);
 	char ch = (char)b;
 	switch(ch) {
 	case 0x08:		// '\b'
@@ -84,6 +85,14 @@ void screen::write(uint8_t b) {
 				_ansi = true;
 				return;
 			}
+			if (ch == 'Y') {
+				draw(' ', c, r);
+				_vt52 = _first = true;
+				return;
+			}
+			// vt52: switch char-set commands
+			if (ch == '3' || ch == '4')
+				return;
 		}
 		if (_ansi) {
 			unsigned n = _value? _value: 1;
@@ -160,8 +169,17 @@ void screen::write(uint8_t b) {
 
 			_value = _line = 0;
 			_ansi = _semicolon = false;
+		} else if (_vt52) {
+			unsigned n = b - 32;
+			if (_first) {
+				r = n < rows? n: rows-1;
+				_first = false;
+				return;
+			}
+			c = n < cols? n: cols-1;
+			_vt52 = false;
 		} else {
-			_esc = _ansi = false;
+			_esc = _ansi = _vt52 = false;
 			_line = _value = 0;
 			if (ch >= 0x20 && ch < 0x7f) {
 				draw(ch, c, r);
