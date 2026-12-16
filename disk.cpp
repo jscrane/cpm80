@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h>
 
 #include <memory.h>
 #include <machine.h>
@@ -29,6 +30,7 @@ static const size_t num_geometries = sizeof(known_geometries) / sizeof(known_geo
 void Disk::reset() {
 	next_drive = 0;
 	drive_ptr = 0;
+	memset(drive_letters, 0, sizeof(drive_letters));
 }
 
 int Disk::_add_drive(int drive_letter, uint32_t size) {
@@ -60,7 +62,7 @@ int Disk::_add_drive(int drive_letter, uint32_t size) {
 
 uint8_t Disk::select(uint8_t a) {
 
-	if (!drive_letters[a]) {
+	if (a >= DRIVE_LETTERS || !drive_letters[a]) {
 		drive_ptr = 0;
 		return status(ILLEGAL_DRIVE);
 	}
@@ -152,7 +154,7 @@ uint8_t Disk::sector(uint16_t a) {
 	if (!drive_ptr)
 		return status(ILLEGAL_DRIVE);
 
-	if (a > drive_ptr->sectrk) {
+	if (a == 0 || a > drive_ptr->sectrk) {
 		ERR("disk: setsec: %d", a);
 		return status(ILLEGAL_SECTOR);
 	}
