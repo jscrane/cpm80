@@ -49,20 +49,29 @@ void FlashDisk::reset() {
 		int ch = map.read();
 		if (ch == -1)
 			break;
-		if (ch == '\n')
+		if (ch == '\n' || ch == '\r')
 			continue;
 		int drive_letter = ch - 'A';
 		map.read();	// skip ':'
+
 		// read image-name
 		char image[IMAGE_LEN];
-		for (int j = 0; j < IMAGE_LEN; j++) {
+		int j = 0;
+		while (j < IMAGE_LEN-1) {
 			ch = map.read();
-			if (ch == '\n') {
+			if (ch == '\n' || ch == -1) {
 				image[j] = 0;
 				break;
 			}
-			image[j] = ch;
+			if (ch == '\r')
+				continue;
+			image[j++] = ch;
 		}
+		image[j] = 0;
+		// no room for image name? consume to EOL
+		if (j == IMAGE_LEN - 1 && ch != '\n' && ch != -1)
+			while ((ch = map.read()) != '\n' && ch != -1);
+
 		uint32_t len = size(image);
 		if (len == 0) {
 			ERR("can't add drive %s", image);

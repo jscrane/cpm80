@@ -65,6 +65,7 @@ private:
 	uint8_t clk_data();
 	void clk_cmd(uint8_t);
 	uint8_t clkfmt, clkcmd;
+	bool _resetting = false;
 
 	Disk &_disk;
 	BankedMemory &_mem;

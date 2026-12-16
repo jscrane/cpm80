@@ -18,6 +18,7 @@ void IO::reset() {
 	fnkey_kbd::reset();
 	_dsp.reset();
 	_disk.reset();
+	_resetting = true;
 
 	// read boot sector
 	_disk.select(0);
@@ -34,10 +35,11 @@ void IO::putchar(uint8_t c) {
 
 uint8_t IO::getchar() {
 	int c;
+	_resetting = false;
 	do {
 		_machine->yield();
 		c = read();
-	} while (c < 0);
+	} while (c < 0 && !_resetting);
 	return (uint8_t)c;
 }
 

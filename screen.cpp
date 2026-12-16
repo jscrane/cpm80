@@ -31,7 +31,7 @@ void screen::clear() {
 }
 
 void screen::reset() {
-	_esc = _ansi = false;
+	_esc = _ansi = _semicolon = false;
 	_line = _value = 0;
 
 	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
@@ -45,7 +45,7 @@ void screen::reset() {
 }
 
 void screen::draw(char ch, unsigned i, unsigned j) {
-	if (buf[j][i] != ch) {
+	if (j < ROWS && i < COLS && buf[j][i] != ch) {
 		display.setCursor(i * display.charWidth(), j * display.charHeight());
 		display.print(ch);
 		buf[j][i] = ch;
@@ -53,20 +53,25 @@ void screen::draw(char ch, unsigned i, unsigned j) {
 }
 
 void screen::write(uint8_t b) {
+
 	char ch = (char)b;
 	switch(ch) {
 	case 0x08:		// '\b'
-		draw(' ', c, r);
-		if (c-- == 0) {
+		if (c > 0)
+			c--;
+		else if (r > 0) {
 			r--;
-			c = cols-1;
+			c = cols - 1;
 		}
+		draw(' ', c, r);
 		break;
 	case 0x0d:		// '\r'
 		draw(' ', c, r);
 		c = 0;
 		return;		// no prompt
 	case 0x0a:		// '\n'
+		if (r < ROWS && c < COLS && buf[r][c] == '_')
+			draw(' ', c, r);
 		r++;
 		break;
 	case 0x1b:		// esc
@@ -81,6 +86,8 @@ void screen::write(uint8_t b) {
 			}
 		}
 		if (_ansi) {
+			unsigned n = _value? _value: 1;
+
 			switch (ch) {
 			case '0':
 			case '1':
@@ -98,6 +105,7 @@ void screen::write(uint8_t b) {
 			case ';':
 				_line = _value;
 				_value = 0;
+				_semicolon = true;
 				return;
 
 			case 'K':
@@ -112,28 +120,33 @@ void screen::write(uint8_t b) {
 
 			case 'A':
 				draw(' ', c, r);
-				r -= _value;
+				r = n > r? 0: r - n;
 				break;
 
 			case 'B':
 				draw(' ', c, r);
-				r += _value;
+				r += n;
 				break;
 
 			case 'C':
 				draw(' ', c, r);
-				c += _value;
+				c += n;
 				break;
 
 			case 'D':
 				draw(' ', c, r);
-				c -= _value;
+				c = n > c? 0: c - n;
 				break;
 
 			case 'H':
 				draw(' ', c, r);
-				r = _line;
-				c = _value;
+				if (_semicolon) {
+					r = _line? _line-1: 0;
+					c = n-1;
+				} else {
+					r = _value? _value-1: 0;
+					c = 0;
+				}
 				break;
 
 			default:
@@ -142,14 +155,11 @@ void screen::write(uint8_t b) {
 				break;
 			}
 
-			if (r < 0) r = 0;
-			else if (r > rows-1) r = rows-1;
-
-			if (c < 0) c = 0;
+			if (r > rows-1) r = rows-1;
 			if (c > cols-1) c = cols-1;
 
 			_value = _line = 0;
-			_ansi = false;
+			_ansi = _semicolon = false;
 		} else {
 			_esc = _ansi = false;
 			_line = _value = 0;
