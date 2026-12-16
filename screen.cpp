@@ -54,9 +54,8 @@ void screen::draw(char ch, unsigned i, unsigned j) {
 
 void screen::write(uint8_t b) {
 
-	DBG_DSP("%02x ", b);
 	char ch = (char)b;
-	switch(ch) {
+	switch (ch) {
 	case 0x08:		// '\b'
 		if (c > 0)
 			c--;
@@ -81,18 +80,46 @@ void screen::write(uint8_t b) {
 	default:
 		if (_esc) {
 			_esc = false;
-			if (ch == '[') {
+			switch (ch) {
+			case '[':
 				_ansi = true;
 				return;
-			}
-			if (ch == 'Y') {
+			case 'Y':		// vt52: direct cursor addressing
 				draw(' ', c, r);
 				_vt52 = _first = true;
 				return;
-			}
-			// vt52: switch char-set commands
-			if (ch == '3' || ch == '4')
+			case 'K':		// vt52: clear to eol
+				for (unsigned i = c; i < cols; i++)
+					draw(' ', i, r);
 				return;
+			case 'J':		// vt52: clear to end of screen
+				for (unsigned j = r; j < rows; j++)
+					for (unsigned i = c; i < cols; i++)
+						draw(' ', i, j);
+				return;
+			case 'L':		// vt52: insert line at current row
+				for (unsigned j = rows - 1; j > r; j--)
+					for (unsigned i = 0; i < cols; i++)
+						draw(buf[j - 1][i], i, j);
+				for (unsigned i = 0; i < cols; i++)
+					draw(' ', i, r);
+				return;
+			case 'M':		// vt52: delete line at current row
+				for (unsigned j = r; j + 1 < rows; j++)
+					for (unsigned i = 0; i < cols; i++)
+						draw(buf[j + 1][i], i, j);
+				for (unsigned i = 0; i < cols; i++)
+					draw(' ', i, rows - 1);
+				return;
+			case 'x':		// vt52: exit printer-controller mode
+				return;
+			case '3':		// vt52: switch char-set commands (NYI)
+			case '4':
+				return;
+			default:
+				DBG_DSP("unknown ESC: %02x", b);
+				return;
+			}
 		}
 		if (_ansi) {
 			unsigned n = _value? _value: 1;

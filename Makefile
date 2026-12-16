@@ -2,9 +2,10 @@ t ?= esp32
 p ?= cpm22
 
 TERMINAL_SPEED := 115200
-#TERMINAL_EXTRA_FLAGS := -C serialout.txt
+TERMINAL_EXTRA_FLAGS := -C serialout.txt
 CPPFLAGS = -O3 -DUNDOCUMENTED_OPS
 #CPPFLAGS += -DDEBUGGING=0x2ff
+CPPFLAGS += -DDEBUGGING=0x10
 LIBRARIES = Adafruit_GFX Adafruit_BusIO Wire
 FS_DIR := disks/$p
 SD_ROOT := /cpm80
