@@ -17,10 +17,11 @@
 
 #define ROWS	24
 #define COLS	80
+#define CURSOR	'_'
 
 static unsigned r, c;
 static unsigned rows, cols;
-static char buf[ROWS][COLS];
+static char buf[ROWS][COLS];	// screen contents only: never holds the cursor
 
 void screen::clear() {
 	r = c = 0;
@@ -28,10 +29,11 @@ void screen::clear() {
 		for (unsigned i = 0; i < COLS; i++)
 			buf[j][i] = ' ';
 	display.clear();
+	_cursor = false;	// display.clear() wiped it
 }
 
 void screen::reset() {
-	_esc = _ansi = _semicolon = false;
+	_esc = _ansi = _semicolon = _cursor = false;
 	_line = _value = 0;
 
 	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
@@ -42,6 +44,16 @@ void screen::reset() {
 	DBG_DSP("screen %ux%u", cols, rows);
 	display.setScreenChars(cols, rows);
 	clear();
+	cursor(true);
+}
+
+// show or hide the cursor at (c, r); hiding restores the character beneath it
+void screen::cursor(bool on) {
+	if (on == _cursor || r >= rows || c >= cols)
+		return;
+	display.setCursor(c * display.charWidth(), r * display.charHeight());
+	display.print(on? CURSOR: buf[r][c]);
+	_cursor = on;
 }
 
 void screen::draw(char ch, unsigned i, unsigned j) {
@@ -53,25 +65,27 @@ void screen::draw(char ch, unsigned i, unsigned j) {
 }
 
 void screen::write(uint8_t b) {
+	cursor(false);		// display now matches buf exactly
+	output(b);
+	cursor(true);
+}
+
+void screen::output(uint8_t b) {
 
 	char ch = (char)b;
 	switch(ch) {
-	case 0x08:		// '\b'
+	case 0x08:		// '\b' (non-destructive)
 		if (c > 0)
 			c--;
 		else if (r > 0) {
 			r--;
 			c = cols - 1;
 		}
-		draw(' ', c, r);
 		break;
 	case 0x0d:		// '\r'
-		draw(' ', c, r);
 		c = 0;
-		return;		// no prompt
+		return;
 	case 0x0a:		// '\n'
-		if (r < ROWS && c < COLS && buf[r][c] == '_')
-			draw(' ', c, r);
 		r++;
 		break;
 	case 0x1b:		// esc
@@ -119,27 +133,22 @@ void screen::write(uint8_t b) {
 				break;
 
 			case 'A':
-				draw(' ', c, r);
 				r = n > r? 0: r - n;
 				break;
 
 			case 'B':
-				draw(' ', c, r);
 				r += n;
 				break;
 
 			case 'C':
-				draw(' ', c, r);
 				c += n;
 				break;
 
 			case 'D':
-				draw(' ', c, r);
 				c = n > c? 0: c - n;
 				break;
 
 			case 'H':
-				draw(' ', c, r);
 				if (_semicolon) {
 					r = _line? _line-1: 0;
 					c = n-1;
@@ -181,6 +190,5 @@ void screen::write(uint8_t b) {
 		for (unsigned i = 0; i < cols; i++)
 			draw(' ', i, r);
 	}
-	draw('_', c, r);
 }
 #endif

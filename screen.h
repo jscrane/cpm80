@@ -14,6 +14,8 @@ private:
 
 	void clear();
 	void draw(char, unsigned, unsigned);
-	bool _esc, _ansi, _semicolon;
+	void output(uint8_t);
+	void cursor(bool);
+	bool _esc, _ansi, _semicolon, _cursor;
 	unsigned _value, _line;
 };
