@@ -18,10 +18,10 @@
 #define CURSOR	'_'
 
 void screen::clear() {
-	r = c = 0;
+	_r = _c = 0;
 	for (unsigned j = 0; j < ROWS; j++)
 		for (unsigned i = 0; i < COLS; i++)
-			buf[j][i] = ' ';
+			_buf[j][i] = ' ';
 	display.clear();
 	_cursor = false;	// display.clear() wiped it
 }
@@ -31,30 +31,30 @@ void screen::reset() {
 	_line = _value = 0;
 
 	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
-	rows = display.height() / display.charHeight();
-	if (rows > ROWS) rows = ROWS;
-	cols = display.width() / display.charWidth();
-	if (cols > COLS) cols = COLS;
-	DBG_DSP("screen %ux%u", cols, rows);
-	display.setScreenChars(cols, rows);
+	_rows = display.height() / display.charHeight();
+	if (_rows > ROWS) _rows = ROWS;
+	_cols = display.width() / display.charWidth();
+	if (_cols > COLS) _cols = COLS;
+	DBG_DSP("screen %ux%u", _cols, _rows);
+	display.setScreenChars(_cols, _rows);
 	clear();
 	cursor(true);
 }
 
 // show or hide the cursor at (c, r); hiding restores the character beneath it
 void screen::cursor(bool on) {
-	if (on == _cursor || r >= rows || c >= cols)
+	if (on == _cursor || _r >= _rows || _c >= _cols)
 		return;
-	display.setCursor(c * display.charWidth(), r * display.charHeight());
-	display.print(on? CURSOR: buf[r][c]);
+	display.setCursor(_c * display.charWidth(), _r * display.charHeight());
+	display.print(on? CURSOR: _buf[_r][_c]);
 	_cursor = on;
 }
 
 void screen::draw(char ch, unsigned i, unsigned j) {
-	if (j < ROWS && i < COLS && buf[j][i] != ch) {
+	if (j < _rows && i < _cols && _buf[j][i] != ch) {
 		display.setCursor(i * display.charWidth(), j * display.charHeight());
 		display.print(ch);
-		buf[j][i] = ch;
+		_buf[j][i] = ch;
 	}
 }
 
@@ -69,27 +69,30 @@ void screen::output(uint8_t b) {
 	char ch = (char)b;
 	switch(ch) {
 	case 0x08:		// '\b' (non-destructive)
-		if (c > 0)
-			c--;
-		else if (r > 0) {
-			r--;
-			c = cols - 1;
+		if (_c > 0)
+			_c--;
+		else if (_r > 0) {
+			_r--;
+			_c = _cols - 1;
 		}
 		break;
 	case 0x0d:		// '\r'
-		c = 0;
+		_c = 0;
 		return;
 	case 0x0a:		// '\n'
-		r++;
+		_r++;
 		break;
 	case 0x1b:		// esc
 		_esc = true;
+		_ansi = false;
 		return;
 	default:
 		if (_esc) {
 			_esc = false;
 			if (ch == '[') {
 				_ansi = true;
+				_value = _line = 0;
+				_semicolon = false;
 				return;
 			}
 		}
@@ -116,39 +119,59 @@ void screen::output(uint8_t b) {
 				_semicolon = true;
 				return;
 
-			case 'K':
-				for (unsigned i = c; i < cols; i++)
-					draw(' ', i, r);
+			case 'K': {
+				unsigned from = 0, to = _cols;
+				if (_value == 0) from = _c;
+				else if (_value == 1) to = _c + 1;
+				for (unsigned i = from; i < to; i++)
+					draw(' ', i, _r);
 				break;
-
+			}
 			case 'J':
-				if (_value == 2)
+				switch (_value) {
+				case 0:
+					for (unsigned i = _c; i < _cols; i++)
+						draw(' ', i, _r);
+					for (unsigned j = _r + 1; j < _rows; j++)
+						for (unsigned i = 0; i < _cols; i++)
+							draw(' ', i, j);
+					break;
+				case 1:
+					for (unsigned j = 0; j < _r; j++)
+						for (unsigned i = 0; i < _cols; i++)
+							draw(' ', i, j);
+					for (unsigned i = 0; i <= _c && i < _cols; i++)
+						draw(' ', i, _r);
+					break;
+				case 2:
 					clear();
+					break;
+				}
 				break;
 
 			case 'A':
-				r = n > r? 0: r - n;
+				_r = n > _r? 0: _r - n;
 				break;
 
 			case 'B':
-				r += n;
+				_r += n;
 				break;
 
 			case 'C':
-				c += n;
+				_c += n;
 				break;
 
 			case 'D':
-				c = n > c? 0: c - n;
+				_c = n > _c? 0: _c - n;
 				break;
 
 			case 'H':
 				if (_semicolon) {
-					r = _line? _line-1: 0;
-					c = n-1;
+					_r = _line? _line-1: 0;
+					_c = n-1;
 				} else {
-					r = _value? _value-1: 0;
-					c = 0;
+					_r = _value? _value-1: 0;
+					_c = 0;
 				}
 				break;
 
@@ -158,8 +181,8 @@ void screen::output(uint8_t b) {
 				break;
 			}
 
-			if (r > rows-1) r = rows-1;
-			if (c > cols-1) c = cols-1;
+			if (_r > _rows-1) _r = _rows-1;
+			if (_c > _cols-1) _c = _cols-1;
 
 			_value = _line = 0;
 			_ansi = _semicolon = false;
@@ -167,22 +190,22 @@ void screen::output(uint8_t b) {
 			_esc = _ansi = false;
 			_line = _value = 0;
 			if (ch >= 0x20 && ch < 0x7f) {
-				draw(ch, c, r);
-				if (++c == cols) {
-					c = 0;
-					r++;
+				draw(ch, _c, _r);
+				if (++_c == _cols) {
+					_c = 0;
+					_r++;
 				}
 			}
 		}
 	}
-	if (r == rows) {
+	if (_r == _rows) {
 		// scroll
-		r--;
-		for (unsigned j = 0; j < (rows-1); j++)
-			for (unsigned i = 0; i < cols; i++)
-				draw(buf[j+1][i], i, j);
-		for (unsigned i = 0; i < cols; i++)
-			draw(' ', i, r);
+		_r--;
+		for (unsigned j = 0; j < (_rows-1); j++)
+			for (unsigned i = 0; i < _cols; i++)
+				draw(_buf[j+1][i], i, j);
+		for (unsigned i = 0; i < _cols; i++)
+			draw(' ', i, _r);
 	}
 }
 #endif

@@ -25,7 +25,7 @@ private:
 	void cursor(bool);
 	bool _esc, _ansi, _semicolon, _cursor;
 	unsigned _value, _line;
-	unsigned r, c;
-	unsigned rows, cols;
-	char buf[ROWS][COLS];	// screen contents only: never holds the cursor
+	unsigned _r, _c;
+	unsigned _rows, _cols;
+	char _buf[ROWS][COLS];	// screen contents only: never holds the cursor
 };
