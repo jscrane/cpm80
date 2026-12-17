@@ -3,6 +3,13 @@
 #include <serial_dsp.h>
 #include <display.h>
 
+#if !defined(ROWS)
+#define ROWS	24
+#endif
+#if !defined(COLS)
+#define COLS	80
+#endif
+
 class screen: public serial_dsp {
 public:
 	void write(uint8_t) override;
@@ -14,6 +21,11 @@ private:
 
 	void clear();
 	void draw(char, unsigned, unsigned);
-	bool _esc, _ansi, _semicolon;
+	void output(uint8_t);
+	void cursor(bool);
+	bool _esc, _ansi, _semicolon, _cursor;
 	unsigned _value, _line;
+	unsigned _r, _c;
+	unsigned _rows, _cols;
+	char _buf[ROWS][COLS];	// screen contents only: never holds the cursor
 };
