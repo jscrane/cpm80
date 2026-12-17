@@ -15,13 +15,7 @@
 #include "screen.h"
 #include "io.h"
 
-#define ROWS	24
-#define COLS	80
 #define CURSOR	'_'
-
-static unsigned r, c;
-static unsigned rows, cols;
-static char buf[ROWS][COLS];	// screen contents only: never holds the cursor
 
 void screen::clear() {
 	r = c = 0;
