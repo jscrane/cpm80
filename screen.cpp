@@ -46,7 +46,11 @@ void screen::cursor(bool on) {
 	if (on == _cursor || _r >= _rows || _c >= _cols)
 		return;
 	display.setCursor(_c * display.charWidth(), _r * display.charHeight());
-	display.print(on? CURSOR: _buf[_r][_c]);
+	if (on)
+		display.setTextColor(BG_COLOUR, FG_COLOUR);
+	display.print(_buf[_r][_c]);
+	if (on)
+		display.setTextColor(FG_COLOUR, BG_COLOUR);
 	_cursor = on;
 }
 
