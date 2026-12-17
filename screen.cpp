@@ -15,15 +15,13 @@
 #include "screen.h"
 #include "io.h"
 
-#define CURSOR	'_'
-
 void screen::clear() {
 	_r = _c = 0;
+	_cursor = false;
 	for (unsigned j = 0; j < ROWS; j++)
 		for (unsigned i = 0; i < COLS; i++)
 			_buf[j][i] = ' ';
 	display.clear();
-	_cursor = false;	// display.clear() wiped it
 }
 
 void screen::reset() {
@@ -37,7 +35,6 @@ void screen::reset() {
 	if (_cols > COLS) _cols = COLS;
 	DBG_DSP("screen %ux%u", _cols, _rows);
 	display.setScreenChars(_cols, _rows);
-	clear();
 	cursor(true);
 }
 
