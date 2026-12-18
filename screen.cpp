@@ -2,18 +2,11 @@
 #include <functional>
 
 #include <machine.h>
-#include <memory.h>
-#include <CPU.h>
-#include <display.h>
-#include <serial_dsp.h>
-#include <hardware.h>
 #include <debugging.h>
 
 #if !defined(USE_HOST_DISPLAY)
 
-#include "config.h"
 #include "screen.h"
-#include "io.h"
 
 void screen::clear() {
 	_r = _c = 0;
@@ -28,7 +21,7 @@ void screen::reset() {
 	_esc = _ansi = _semicolon = _cursor = _reverse = false;
 	_line = _value = _np = 0;
 
-	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
+	display.begin(_bg, _fg, _orient);
 	_rows = display.height() / display.charHeight();
 	if (_rows > ROWS) _rows = ROWS;
 	_cols = display.width() / display.charWidth();
@@ -43,11 +36,11 @@ void screen::reset() {
 void screen::put(char cell, unsigned i, unsigned j, bool invert) {
 	bool flip = ((cell & 0x80) != 0) != invert;
 	if (flip)
-		display.setTextColor(BG_COLOUR, FG_COLOUR);
+		display.setTextColor(_bg, _fg);
 	display.setCursor(i * display.charWidth(), j * display.charHeight());
 	display.print((char)(cell & 0x7f));
 	if (flip)
-		display.setTextColor(FG_COLOUR, BG_COLOUR);
+		display.setTextColor(_fg, _bg);
 }
 
 // show or hide the cursor at (c, r); hiding restores the character beneath it

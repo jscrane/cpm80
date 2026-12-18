@@ -20,7 +20,7 @@
 hw_serial_dsp screen(Serial);
 #else
 #include "screen.h"
-screen screen;
+screen screen(FG_COLOUR, BG_COLOUR, ORIENT);
 #endif
 
 FlashDisk disk(PROGRAMS);
