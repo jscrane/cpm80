@@ -10,6 +10,8 @@
 #define COLS	80
 #endif
 
+#define NPARAMS 8
+
 class screen: public serial_dsp {
 public:
 	void write(uint8_t) override;
@@ -23,9 +25,13 @@ private:
 	void draw(char, unsigned, unsigned);
 	void output(uint8_t);
 	void cursor(bool);
+	void put(char, unsigned, unsigned, bool);
+
 	bool _esc, _ansi, _semicolon, _cursor;
 	unsigned _value, _line;
 	unsigned _r, _c;
 	unsigned _rows, _cols;
-	char _buf[ROWS][COLS];	// screen contents only: never holds the cursor
+	char _buf[ROWS][COLS];
+	bool _reverse;
+	unsigned _params[NPARAMS], _np;
 };
