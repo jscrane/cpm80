@@ -1,36 +1,24 @@
-#include <stdint.h>
-#include <functional>
-
 #include <machine.h>
-#include <memory.h>
-#include <CPU.h>
-#include <display.h>
-#include <serial_dsp.h>
-#include <hardware.h>
 #include <debugging.h>
 
 #if !defined(USE_HOST_DISPLAY)
 
-#include "config.h"
 #include "screen.h"
-#include "io.h"
-
-#define CURSOR	'_'
 
 void screen::clear() {
 	_r = _c = 0;
+	_cursor = false;
 	for (unsigned j = 0; j < ROWS; j++)
 		for (unsigned i = 0; i < COLS; i++)
 			_buf[j][i] = ' ';
 	display.clear();
-	_cursor = false;	// display.clear() wiped it
 }
 
 void screen::reset() {
-	_esc = _ansi = _semicolon = _cursor = false;
-	_line = _value = 0;
+	_esc = _ansi = _semicolon = _cursor = _reverse = false;
+	_line = _value = _np = 0;
 
-	display.begin(BG_COLOUR, FG_COLOUR, ORIENT);
+	display.begin(_bg, _fg, _orient);
 	_rows = display.height() / display.charHeight();
 	if (_rows > ROWS) _rows = ROWS;
 	_cols = display.width() / display.charWidth();
@@ -41,23 +29,28 @@ void screen::reset() {
 	cursor(true);
 }
 
+// paint a cell: bit 7 is reverse video; invert flips it (used for the cursor)
+void screen::put(char cell, unsigned i, unsigned j, bool invert) {
+	bool flip = ((cell & 0x80) != 0) != invert;
+	if (flip)
+		display.setTextColor(_bg, _fg);
+	display.setCursor(i * display.charWidth(), j * display.charHeight());
+	display.print((char)(cell & 0x7f));
+	if (flip)
+		display.setTextColor(_fg, _bg);
+}
+
 // show or hide the cursor at (c, r); hiding restores the character beneath it
 void screen::cursor(bool on) {
 	if (on == _cursor || _r >= _rows || _c >= _cols)
 		return;
-	display.setCursor(_c * display.charWidth(), _r * display.charHeight());
-	if (on)
-		display.setTextColor(BG_COLOUR, FG_COLOUR);
-	display.print(_buf[_r][_c]);
-	if (on)
-		display.setTextColor(FG_COLOUR, BG_COLOUR);
+	put(_buf[_r][_c], _c, _r, on);
 	_cursor = on;
 }
 
 void screen::draw(char ch, unsigned i, unsigned j) {
 	if (j < _rows && i < _cols && _buf[j][i] != ch) {
-		display.setCursor(i * display.charWidth(), j * display.charHeight());
-		display.print(ch);
+		put(ch, i, j, false);
 		_buf[j][i] = ch;
 	}
 }
@@ -95,7 +88,7 @@ void screen::output(uint8_t b) {
 			_esc = false;
 			if (ch == '[') {
 				_ansi = true;
-				_value = _line = 0;
+				_value = _line = _np = 0;
 				_semicolon = false;
 				return;
 			}
@@ -118,10 +111,27 @@ void screen::output(uint8_t b) {
 				return;
 
 			case ';':
+				if (_np < NPARAMS)
+					_params[_np++] = _value;
 				_line = _value;
 				_value = 0;
 				_semicolon = true;
 				return;
+
+			case 'm':
+				if (_np < NPARAMS)
+					_params[_np++] = _value;	// last (or only) parameter; ESC[m gives a single 0
+				for (unsigned k = 0; k < _np; k++)
+					switch (_params[k]) {
+					case 0:
+					case 27:
+						_reverse = false;
+						break;
+					case 7:
+						_reverse = true;
+						break;
+					}
+				break;
 
 			case 'K': {
 				unsigned from = 0, to = _cols;
@@ -188,13 +198,13 @@ void screen::output(uint8_t b) {
 			if (_r > _rows-1) _r = _rows-1;
 			if (_c > _cols-1) _c = _cols-1;
 
-			_value = _line = 0;
+			_value = _line = _np = 0;
 			_ansi = _semicolon = false;
 		} else {
 			_esc = _ansi = false;
 			_line = _value = 0;
 			if (ch >= 0x20 && ch < 0x7f) {
-				draw(ch, _c, _r);
+				draw(_reverse? (char)(ch | 0x80): ch, _c, _r);
 				if (++_c == _cols) {
 					_c = 0;
 					_r++;

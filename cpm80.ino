@@ -1,4 +1,3 @@
-#include <stdarg.h>
 #include <SPI.h>
 
 #include <r65emu.h>
@@ -20,7 +19,7 @@
 hw_serial_dsp screen(Serial);
 #else
 #include "screen.h"
-screen screen;
+screen screen(FG_COLOUR, BG_COLOUR, ORIENT);
 #endif
 
 FlashDisk disk(PROGRAMS);
@@ -51,7 +50,7 @@ static void reset(bool disk) {
 		strncpy(choice, PROGRAMS, sizeof(choice));
 	File boot = DISK.open(BOOT_MENU, FILE_READ);
 	if (boot) {
-		io.puts("boot:\r\n\r\n");
+		io.puts("\033[2J\033[Hboot:\r\n\r\n");
 		int i = 0;
 		char names[10][32];
 		while (i < 10) {
