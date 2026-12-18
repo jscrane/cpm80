@@ -30,8 +30,7 @@ private:
 
 	bool _esc, _ansi, _semicolon, _cursor, _reverse;
 	unsigned _r, _c, _rows, _cols;
-	unsigned _value, _line;
-	unsigned _params[NPARAMS], _np;
+	unsigned _value, _line, _params[NPARAMS], _np;
 	char _buf[ROWS][COLS];
 	uint16_t _fg, _bg;
 	orientation_t _orient;
