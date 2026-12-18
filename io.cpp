@@ -1,6 +1,3 @@
-#include <stdint.h>
-#include <stddef.h>
-
 #include <machine.h>
 #include <memory.h>
 #include <debugging.h>

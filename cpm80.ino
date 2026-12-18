@@ -1,4 +1,3 @@
-#include <stdarg.h>
 #include <SPI.h>
 
 #include <r65emu.h>
