@@ -1,6 +1,6 @@
 #pragma once
 
-#include "text_dsp.h"
+#include <text_dsp.h>
 
 // CP/M-80 text screen: 24x80, cursor is a reverse video block
 class cpm_text_dsp: public text_dsp<24, 80> {
