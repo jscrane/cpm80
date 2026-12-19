@@ -3,6 +3,7 @@
 #include <r65emu.h>
 #include <debugging.h>
 #include <flash_storage.h>
+#include <display.h>
 
 #include "config.h"
 #include PROCESSOR_H
@@ -16,10 +17,14 @@
 
 #if defined(USE_HOST_DISPLAY)
 #include <hw_serial_dsp.h>
-hw_serial_dsp screen(Serial);
+static hw_serial_dsp screen(Serial);
 #else
-#include "screen.h"
-screen screen(FG_COLOUR, BG_COLOUR, ORIENT);
+#include "cpm_text_dsp.h"
+#include "ansi_dsp.h"
+
+static Display display;
+static cpm_text_dsp text(display, FG_COLOUR, BG_COLOUR, ORIENT);
+static ansi_dsp<cpm_text_dsp> screen(text);
 #endif
 
 FlashDisk disk(PROGRAMS);
